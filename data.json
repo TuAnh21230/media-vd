@@ -1,0 +1,18 @@
+{
+  "repo": "TuAnh21230/media-vd",
+  "branch": "main",
+  "basePath": "file",
+  "items": [
+    {
+      "id": "media-1798296703745",
+      "title": "Chỉ Cần Có Nhau (08ef4a7d)",
+      "folder": "nhac",
+      "path": "file/nhac/Chỉ-Cần-Có-Nhau-(08ef4a7d).m4a",
+      "url": "https://raw.githubusercontent.com/TuAnh21230/media-vd/main/file/nhac/Chỉ-Cần-Có-Nhau-(08ef4a7d).m4a",
+      "type": "audio",
+      "size": "2.8 MB",
+      "createdAt": "2026-12-26"
+    }
+  ],
+  "updatedAt": "2026-12-26T14:51:43.748Z"
+}
