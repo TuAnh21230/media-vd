@@ -53,9 +53,7 @@
       padding-bottom: 110px;
     }
 
-    /* Animated Aurora Mesh */
-    body::before,
-    body::after {
+    body::before {
       content: "";
       position: fixed;
       inset: -20%;
@@ -63,9 +61,6 @@
       pointer-events: none;
       filter: blur(80px);
       opacity: 0.45;
-      transition: opacity 0.3s var(--ease);
-    }
-    body::before {
       background:
         radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.45), transparent 40%),
         radial-gradient(circle at 80% 15%, rgba(139, 92, 246, 0.38), transparent 42%),
@@ -79,13 +74,8 @@
       to { transform: translate3d(2%, 2%, 0) scale(1.06); }
     }
 
-    /* Container */
-    .container {
-      width: min(1180px, 100% - 28px);
-      margin: 0 auto;
-    }
+    .container { width: min(1180px, 100% - 28px); margin: 0 auto; }
 
-    /* Header */
     .header {
       position: sticky;
       top: 0;
@@ -104,12 +94,7 @@
       padding: 10px 0;
       flex-wrap: wrap;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; }
     .brand-icon {
       width: 40px;
       height: 40px;
@@ -123,15 +108,8 @@
     }
     .brand h1 { font-size: 1.08rem; font-weight: 800; letter-spacing: -0.02em; }
     .brand p { font-size: 0.76rem; color: var(--text-muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -150,11 +128,7 @@
       white-space: nowrap;
       text-decoration: none;
     }
-    .btn:hover:not(:disabled) {
-      transform: translateY(-1px);
-      background: var(--glass-strong);
-      border-color: var(--border-strong);
-    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); background: var(--glass-strong); border-color: var(--border-strong); }
     .btn:active:not(:disabled) { transform: scale(0.98); }
     .btn:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-primary {
@@ -163,15 +137,7 @@
       color: #fff;
       box-shadow: 0 8px 22px rgba(99, 102, 241, 0.35);
     }
-    .btn-primary:hover:not(:disabled) {
-      filter: brightness(1.08);
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    }
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.35);
-      color: #f87171;
-    }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.35); color: #f87171; }
     html[data-theme="light"] .btn-danger { color: #dc2626; }
     .btn-icon { width: 38px; height: 38px; padding: 0; border-radius: 12px; }
 
@@ -197,15 +163,9 @@
       opacity: 0.915;
       transform: rotate(30deg);
     }
-    .loader::after {
-      opacity: 0.83;
-      transform: rotate(60deg);
-    }
-    @keyframes l23 {
-      100% { transform: rotate(1turn); }
-    }
+    .loader::after { opacity: 0.83; transform: rotate(60deg); }
+    @keyframes l23 { 100% { transform: rotate(1turn); } }
 
-    /* Glass Cards */
     .card {
       background: var(--bg-elevated);
       border: 1px solid var(--border);
@@ -215,21 +175,10 @@
       box-shadow: var(--shadow);
     }
 
-    /* Main Views */
     main { padding: 24px 0; }
     .hidden { display: none !important; }
 
-    /* Hero Spotlight */
-    .hero {
-      padding: 24px;
-      margin-bottom: 20px;
-      display: grid;
-      grid-template-columns: 1.4fr 1fr;
-      gap: 20px;
-      align-items: center;
-      position: relative;
-      overflow: hidden;
-    }
+    .hero { padding: 24px; margin-bottom: 20px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: center; }
     .hero-badge {
       display: inline-flex;
       align-items: center;
@@ -258,15 +207,7 @@
     }
     .hero-preview img { width: 100%; height: 100%; object-fit: cover; }
 
-    /* Controls Bar */
-    .toolbar {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-    }
+    .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 18px; }
     .pills { display: flex; gap: 8px; flex-wrap: wrap; }
     .pill {
       padding: 8px 14px;
@@ -279,18 +220,9 @@
       cursor: pointer;
       transition: all 0.2s var(--ease);
     }
-    .pill.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      border-color: transparent;
-    }
-    .search-group {
-      display: flex;
-      gap: 8px;
-      flex: 1;
-      max-width: 440px;
-      min-width: 240px;
-    }
+    .pill.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+    .search-group { display: flex; gap: 8px; flex: 1; max-width: 440px; min-width: 240px; }
+
     .input, .select {
       width: 100%;
       padding: 9px 13px;
@@ -303,30 +235,13 @@
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .input:focus, .select:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
-    }
+    .input:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
     .select option { background: #111827; color: #f3f6ff; }
     html[data-theme="light"] .select option { background: #fff; color: #0f172a; }
 
-    /* Media Grid & List */
-    .media-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 16px;
-    }
-    .media-card {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      transition: transform 0.25s var(--ease), border-color 0.25s var(--ease);
-    }
-    .media-card:hover {
-      transform: translateY(-4px);
-      border-color: var(--border-strong);
-    }
+    .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+    .media-card { padding: 14px; display: flex; flex-direction: column; gap: 12px; transition: transform 0.25s var(--ease), border-color 0.25s var(--ease); }
+    .media-card:hover { transform: translateY(-4px); border-color: var(--border-strong); }
     .thumb {
       aspect-ratio: 16/10;
       border-radius: 12px;
@@ -339,60 +254,22 @@
       cursor: pointer;
     }
     .thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .media-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      line-height: 1.35;
-      word-break: break-word;
-    }
-    .media-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-    .tag {
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: var(--glass);
-      color: var(--text);
-    }
+    .media-title { font-size: 0.95rem; font-weight: 700; line-height: 1.35; word-break: break-word; }
+    .media-meta { display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); }
+    .tag { padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; border: 1px solid var(--border); background: var(--glass); color: var(--text); }
     .card-actions { display: flex; gap: 8px; margin-top: auto; }
     .card-actions .btn { flex: 1; padding: 8px 10px; font-size: 0.8rem; }
 
-    /* Table */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; min-width: 560px; }
-    th, td {
-      text-align: left;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.88rem;
-    }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
     th { color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
     tr:last-child td { border-bottom: none; }
 
-    /* Admin Layout */
-    .admin-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 16px;
-      margin-bottom: 18px;
-    }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 18px; }
     .panel { padding: 20px; }
     .panel h3 { font-size: 1rem; margin-bottom: 8px; }
-    .status-dot {
-      display: inline-block;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #94a3b8;
-      margin-right: 6px;
-    }
+    .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; margin-right: 6px; }
     .status-dot.ok { background: var(--success); box-shadow: 0 0 10px var(--success); }
     .status-dot.err { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
 
@@ -406,13 +283,8 @@
       transition: all 0.2s var(--ease);
       margin: 12px 0;
     }
-    .dropzone:hover, .dropzone.drag {
-      border-color: var(--accent);
-      background: rgba(99, 102, 241, 0.08);
-      color: var(--text);
-    }
+    .dropzone:hover, .dropzone.drag { border-color: var(--accent); background: rgba(99, 102, 241, 0.08); color: var(--text); }
 
-    /* Sticky Mini Audio Player */
     .audio-bar {
       position: fixed;
       left: 50%;
@@ -432,7 +304,6 @@
     .audio-controls { display: flex; align-items: center; gap: 8px; flex: 1.5; min-width: 220px; }
     .scrubber { flex: 1; accent-color: var(--accent); }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -443,39 +314,12 @@
       place-items: center;
       padding: 16px;
     }
-    .modal {
-      width: min(560px, 100%);
-      padding: 22px;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
+    .modal { width: min(560px, 100%); padding: 22px; max-height: 90vh; overflow-y: auto; }
     .modal-lg { width: min(860px, 100%); }
-    .modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .preview-box video, .preview-box img {
-      width: 100%;
-      max-height: 62vh;
-      border-radius: 12px;
-      background: #000;
-      object-fit: contain;
-    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .preview-box video, .preview-box img { width: 100%; max-height: 62vh; border-radius: 12px; background: #000; object-fit: contain; }
 
-    /* Toast */
-    .toast-wrap {
-      position: fixed;
-      top: 80px;
-      right: 16px;
-      z-index: 80;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-width: 320px;
-    }
+    .toast-wrap { position: fixed; top: 80px; right: 16px; z-index: 80; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
     .toast {
       padding: 11px 14px;
       border-radius: 12px;
@@ -515,7 +359,6 @@
   </header>
 
   <main class="container">
-    <!-- PUBLIC VIEW -->
     <section id="viewPublic">
       <div class="card hero" id="heroCard">
         <div>
@@ -555,7 +398,6 @@
       <div id="mediaContainer" class="media-grid"></div>
     </section>
 
-    <!-- ADMIN VIEW -->
     <section id="viewAdmin" class="hidden">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
         <div>
@@ -569,11 +411,10 @@
       </div>
 
       <div class="admin-grid">
-        <!-- Token Card -->
         <div class="card panel">
           <h3>GitHub Token (Chỉ đọc từ Firebase)</h3>
           <p class="muted" style="margin-bottom:12px;">
-            Đọc trực tiếp từ <strong>Realtime Database</strong> tại đường dẫn <code>website/github</code> (trường <code>token</code>).
+            Đọc từ <strong>Realtime Database</strong> tại <code>config/firestore/fields/token</code> (kèm fallback <code>website/github</code>).
           </p>
           <div style="margin-bottom:14px; font-size:0.88rem;">
             <span class="status-dot" id="tokenDot"></span>
@@ -585,7 +426,6 @@
           </button>
         </div>
 
-        <!-- Upload Card -->
         <div class="card panel">
           <h3>Tải tệp lên GitHub</h3>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
@@ -606,7 +446,6 @@
         </div>
       </div>
 
-      <!-- Manage Files Table -->
       <div class="card panel">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
           <h3>Danh sách tệp</h3>
@@ -629,7 +468,6 @@
     </section>
   </main>
 
-  <!-- Sticky Mini Audio Player -->
   <div class="card audio-bar hidden" id="audioBar">
     <button class="btn btn-icon btn-primary" id="btnAudioPlayPause" type="button">▶</button>
     <div class="audio-info">
@@ -646,7 +484,6 @@
     <audio id="audioEl"></audio>
   </div>
 
-  <!-- Login Modal -->
   <div class="modal-backdrop hidden" id="loginModal">
     <div class="card modal">
       <div class="modal-head">
@@ -659,7 +496,6 @@
     </div>
   </div>
 
-  <!-- Delete Confirm Modal -->
   <div class="modal-backdrop hidden" id="deleteModal">
     <div class="card modal">
       <div class="modal-head">
@@ -677,7 +513,6 @@
     </div>
   </div>
 
-  <!-- Preview Modal -->
   <div class="modal-backdrop hidden" id="previewModal">
     <div class="card modal modal-lg">
       <div class="modal-head">
@@ -697,7 +532,6 @@
   <div class="toast-wrap" id="toastWrap"></div>
 
   <script>
-    // CẤU HÌNH CỐ ĐỊNH
     const ADMIN_PASSWORD = "sungtuananh";
     const ADMIN_SESSION_KEY = "kho_media_admin_session";
     const THEME_STORAGE_KEY = "media_vault_theme";
@@ -706,8 +540,13 @@
     const REPO_BRANCH = "main";
     const BASE_PATH = "file";
 
-    // URL Firebase Realtime Database (Singapore - asia-southeast1) -> nhánh website/github
-    const RTDB_TOKEN_URL = "https://media-vd-default-rtdb.asia-southeast1.firebasedatabase.app/website/github.json";
+    // Tự thử lần lượt các URL Realtime Database phổ biến cho nhánh website/github
+    const RTDB_BASE_URL = "https://media-vd-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const RTDB_TOKEN_URLS = [
+      `${RTDB_BASE_URL}/config/firestore/fields/token.json`,
+      `${RTDB_BASE_URL}/website/github.json`,
+      `${RTDB_BASE_URL}/.json`
+    ];
 
     const SAMPLE_ITEMS = [
       {
@@ -756,7 +595,7 @@
       if (type === "success") el.style.borderColor = "rgba(16,185,129,0.6)";
       el.textContent = message;
       $("toastWrap").appendChild(el);
-      setTimeout(() => el.remove(), 3200);
+      setTimeout(() => el.remove(), 3400);
     }
 
     function formatBytes(bytes) {
@@ -781,14 +620,8 @@
       return "document";
     }
 
-    function typeLabel(t) {
-      return { video: "Video", audio: "Nhạc", image: "Ảnh", document: "Tài liệu" }[t] || "Tài liệu";
-    }
-
-    function typeEmoji(t) {
-      return { video: "🎬", audio: "🎵", image: "🖼️", document: "📄" }[t] || "📄";
-    }
-
+    function typeLabel(t) { return { video: "Video", audio: "Nhạc", image: "Ảnh", document: "Tài liệu" }[t] || "Tài liệu"; }
+    function typeEmoji(t) { return { video: "🎬", audio: "🎵", image: "🖼️", document: "📄" }[t] || "📄"; }
     function formatTime(sec) {
       if (!isFinite(sec) || sec < 0) return "0:00";
       const m = Math.floor(sec / 60);
@@ -796,7 +629,6 @@
       return `${m}:${String(s).padStart(2, "0")}`;
     }
 
-    // THEME
     function applyTheme(theme) {
       const next = theme === "light" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
@@ -804,7 +636,23 @@
       $("btnThemeToggle").textContent = next === "light" ? "☀️" : "🌙";
     }
 
-    // FIREBASE REALTIME DB TOKEN
+    function extractToken(data) {
+      if (!data) return "";
+      if (typeof data === "string" && data.trim()) return data.trim();
+      if (typeof data !== "object") return "";
+      const candidates = [
+        data.token,
+        data.github && data.github.token,
+        data.config && data.config.firestore && data.config.firestore.fields && data.config.firestore.fields.token,
+        data.firestore && data.firestore.fields && data.firestore.fields.token,
+        data.fields && data.fields.token
+      ];
+      for (const c of candidates) {
+        if (typeof c === "string" && c.trim()) return c.trim();
+      }
+      return "";
+    }
+
     async function loadTokenFromFirebase(showSpinner = false) {
       const btn = $("btnRefreshToken");
       const icon = $("refreshIcon");
@@ -821,11 +669,25 @@
       }
 
       try {
-        const res = await fetch(RTDB_TOKEN_URL, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const token = (data && typeof data.token === "string") ? data.token.trim() : "";
-        if (!token) throw new Error("Thiếu trường token tại website/github");
+        let token = "";
+        let lastError = "";
+        for (const url of RTDB_TOKEN_URLS) {
+          try {
+            const res = await fetch(url, { cache: "no-store" });
+            if (!res.ok) {
+              lastError = `HTTP ${res.status}`;
+              continue;
+            }
+            const data = await res.json();
+            token = extractToken(data);
+            if (token) break;
+            lastError = "Thiếu trường token tại website/github";
+          } catch (e) {
+            lastError = e && e.message ? e.message : "Lỗi mạng";
+          }
+        }
+        if (!token) throw new Error(lastError || "Không đọc được token");
+
         state.githubToken = token;
         dot.className = "status-dot ok";
         status.textContent = "Đã kết nối Firebase & tải token thành công";
@@ -848,7 +710,6 @@
       }
     }
 
-    // GITHUB RECURSIVE FETCH
     async function fetchGithubDir(path) {
       const headers = { Accept: "application/vnd.github+json" };
       if (state.githubToken) headers.Authorization = `Bearer ${state.githubToken}`;
@@ -1063,7 +924,6 @@
       renderAdminTable();
     }
 
-    // PREVIEW & AUDIO
     function openItem(item) {
       if (item.type === "audio") {
         const audio = $("audioEl");
@@ -1090,23 +950,17 @@
       $("previewModal").classList.remove("hidden");
     }
 
-    // ADMIN AUTH
-    function isLoggedIn() {
-      return sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
-    }
-
+    function isLoggedIn() { return sessionStorage.getItem(ADMIN_SESSION_KEY) === "1"; }
     function showAdminView() {
       $("viewPublic").classList.add("hidden");
       $("viewAdmin").classList.remove("hidden");
       loadTokenFromFirebase(false);
     }
-
     function showPublicView() {
       $("viewAdmin").classList.add("hidden");
       $("viewPublic").classList.remove("hidden");
     }
 
-    // UPLOAD
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1140,11 +994,7 @@
             Authorization: `Bearer ${state.githubToken}`,
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({
-            message: `Upload ${state.selectedFile.name}`,
-            content,
-            branch: REPO_BRANCH
-          })
+          body: JSON.stringify({ message: `Upload ${state.selectedFile.name}`, content, branch: REPO_BRANCH })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         toast(`Đã tải lên: ${cleanDisplayName(state.selectedFile.name)}`, "success");
@@ -1160,7 +1010,6 @@
       }
     }
 
-    // DELETE WITH PASSWORD
     function openDeleteModal(item) {
       state.pendingDelete = item;
       $("deleteFileName").textContent = cleanDisplayName(item.name);
@@ -1194,11 +1043,7 @@
             Authorization: `Bearer ${state.githubToken}`,
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({
-            message: `Delete ${item.name}`,
-            sha: item.sha,
-            branch: REPO_BRANCH
-          })
+          body: JSON.stringify({ message: `Delete ${item.name}`, sha: item.sha, branch: REPO_BRANCH })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         $("deleteModal").classList.add("hidden");
@@ -1210,7 +1055,6 @@
       }
     }
 
-    // INIT
     document.addEventListener("DOMContentLoaded", () => {
       applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || "dark");
 
@@ -1243,9 +1087,7 @@
           toast("Sai mật khẩu quản trị!", "error");
         }
       });
-      $("loginPassword").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") $("btnSubmitLogin").click();
-      });
+      $("loginPassword").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnSubmitLogin").click(); });
 
       $("btnLogout").addEventListener("click", () => {
         sessionStorage.removeItem(ADMIN_SESSION_KEY);
@@ -1255,7 +1097,6 @@
 
       $("btnRefreshToken").addEventListener("click", () => loadTokenFromFirebase(true));
 
-      // Filter / Search / Sort / View
       $("filterPills").addEventListener("click", (e) => {
         const pill = e.target.closest(".pill");
         if (!pill) return;
@@ -1264,21 +1105,14 @@
         state.filter = pill.dataset.filter;
         renderMedia();
       });
-      $("searchInput").addEventListener("input", (e) => {
-        state.search = e.target.value;
-        renderMedia();
-      });
-      $("sortSelect").addEventListener("change", (e) => {
-        state.sort = e.target.value;
-        renderMedia();
-      });
+      $("searchInput").addEventListener("input", (e) => { state.search = e.target.value; renderMedia(); });
+      $("sortSelect").addEventListener("change", (e) => { state.sort = e.target.value; renderMedia(); });
       $("btnViewToggle").addEventListener("click", () => {
         state.viewMode = state.viewMode === "grid" ? "list" : "grid";
         $("btnViewToggle").textContent = state.viewMode === "grid" ? "▦" : "☰";
         renderMedia();
       });
 
-      // Dropzone
       const dz = $("dropzone");
       const fi = $("fileInput");
       dz.addEventListener("click", () => fi.click());
@@ -1300,30 +1134,20 @@
       });
       $("btnUpload").addEventListener("click", handleUpload);
 
-      // Delete modal
       $("btnCloseDelete").addEventListener("click", () => $("deleteModal").classList.add("hidden"));
       $("btnCancelDelete").addEventListener("click", () => $("deleteModal").classList.add("hidden"));
       $("btnConfirmDelete").addEventListener("click", confirmDelete);
-      $("deletePassword").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") confirmDelete();
-      });
+      $("deletePassword").addEventListener("keydown", (e) => { if (e.key === "Enter") confirmDelete(); });
 
-      // Preview modal
       $("btnClosePreview").addEventListener("click", () => {
         $("previewModal").classList.add("hidden");
         $("previewBox").innerHTML = "";
       });
 
-      // Audio player
       const audio = $("audioEl");
       $("btnAudioPlayPause").addEventListener("click", () => {
-        if (audio.paused) {
-          audio.play().catch(() => {});
-          $("btnAudioPlayPause").textContent = "❚❚";
-        } else {
-          audio.pause();
-          $("btnAudioPlayPause").textContent = "▶";
-        }
+        if (audio.paused) { audio.play().catch(() => {}); $("btnAudioPlayPause").textContent = "❚❚"; }
+        else { audio.pause(); $("btnAudioPlayPause").textContent = "▶"; }
       });
       $("btnAudioClose").addEventListener("click", () => {
         audio.pause();
@@ -1339,7 +1163,6 @@
         if (audio.duration) audio.currentTime = (Number(e.target.value) / 100) * audio.duration;
       });
 
-      // Initial load
       syncRepo(false);
     });
   </script>
