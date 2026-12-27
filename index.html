@@ -334,6 +334,11 @@
     .muted { color: var(--text-muted); font-size: 0.84rem; }
     .empty { text-align: center; padding: 48px 16px; color: var(--text-muted); }
 
+    .upload-progress { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .upload-progress-head { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
+    .progress-track { width: 100%; height: 9px; border-radius: 999px; background: var(--glass); border: 1px solid var(--border); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--cyan)); transition: width 0.25s var(--ease); }
+
     @media (max-width: 760px) {
       .hero { grid-template-columns: 1fr; }
       .search-group { max-width: none; width: 100%; }
@@ -442,13 +447,22 @@
             <div id="dropzoneText">Nhấn chọn hoặc kéo thả tệp vào đây</div>
             <input id="fileInput" type="file" hidden />
           </div>
-          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+          <div id="coverPickerRow" style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
             <label class="btn" for="coverInput" style="flex:1;">🖼️ Chọn ảnh bìa (tùy chọn)</label>
             <input id="coverInput" type="file" accept="image/*" hidden />
-            <span class="muted" id="coverNameText">Chưa chọn ảnh</span>
+            <span class="muted" id="coverNameText">Chưa chọn ảnh bìa</span>
             <button class="btn btn-icon hidden" id="btnClearCover" type="button" title="Bỏ ảnh bìa">✕</button>
           </div>
           <button class="btn btn-primary" id="btnUpload" type="button" style="width:100%;">↑ Tải lên repo GitHub</button>
+          <div class="upload-progress hidden" id="uploadProgress">
+            <div class="upload-progress-head">
+              <span id="uploadProgressLabel">Đang chuẩn bị...</span>
+              <span id="uploadProgressPct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="uploadProgressFill"></div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -766,7 +780,7 @@
 
     function getFilteredItems() {
       const q = state.search.trim().toLowerCase();
-      let list = state.items.filter((item) => {
+      let list = getVisibleMediaItems().filter((item) => {
         if (state.filter !== "all" && item.type !== state.filter) return false;
         if (q && !cleanDisplayName(item.name).toLowerCase().includes(q) && !item.name.toLowerCase().includes(q)) return false;
         return true;
@@ -778,7 +792,8 @@
     }
 
     function renderHero() {
-      const item = state.items[0];
+      const visible = getVisibleMediaItems();
+      const item = visible[0] || state.items[0];
       if (!item) {
         $("heroTitle").textContent = "Chưa có tệp nào trong kho";
         $("heroType").textContent = "Loại: —";
@@ -939,30 +954,67 @@
       renderAdminTable();
     }
 
+    function coverKeyForPath(path) {
+      return encodeURIComponent(String(path || "").replace(/[.#$\[\]]/g, "_"));
+    }
+
     function loadCoversMap() {
       try {
         state.covers = JSON.parse(localStorage.getItem(COVER_MAP_KEY) || "{}") || {};
       } catch {
         state.covers = {};
       }
+      fetch(`${RTDB_BASE_URL}/covers.json`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((remote) => {
+          if (remote && typeof remote === "object") {
+            state.covers = { ...state.covers, ...remote };
+            try { localStorage.setItem(COVER_MAP_KEY, JSON.stringify(state.covers)); } catch {}
+            renderAll();
+          }
+        })
+        .catch(() => {});
     }
 
     function saveCoverForPath(path, url) {
       if (!path || !url) return;
+      const key = coverKeyForPath(path);
+      state.covers[key] = url;
       state.covers[path] = url;
       try {
         localStorage.setItem(COVER_MAP_KEY, JSON.stringify(state.covers));
       } catch {}
+      fetch(`${RTDB_BASE_URL}/covers/${key}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(url)
+      }).catch(() => {});
     }
 
     function getItemCover(item) {
       if (item.type === "image") return item.url;
+      const key = coverKeyForPath(item.path);
+      if (state.covers[key]) return state.covers[key];
       if (state.covers[item.path]) return state.covers[item.path];
+      return "";
+    }
+
+    function isCoverImageItem(item) {
+      if (item.type !== "image") return false;
+      const normPath = String(item.path || "").toLowerCase();
+      if (normPath.startsWith(`${BASE_PATH}/covers/`) || normPath.startsWith(`${BASE_PATH}/anh/_cover_`)) {
+        return true;
+      }
+      const coverValues = new Set(Object.values(state.covers || {}));
+      if (coverValues.has(item.url)) return true;
       const base = item.name.replace(/\.[^/.]+$/, "").toLowerCase();
-      const matchedImage = state.items.find(
-        (x) => x.type === "image" && x.name.replace(/\.[^/.]+$/, "").toLowerCase() === base
+      return state.items.some(
+        (x) => x.type !== "image" && x.name.replace(/\.[^/.]+$/, "").toLowerCase() === base
       );
-      return matchedImage ? matchedImage.url : "";
+    }
+
+    function getVisibleMediaItems() {
+      return state.items.filter((item) => !isCoverImageItem(item));
     }
 
     function cancelAudioFade() {
@@ -1067,6 +1119,60 @@
       });
     }
 
+    function putGithubFileWithProgress(apiUrl, payload, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", apiUrl, true);
+        xhr.setRequestHeader("Accept", "application/vnd.github+json");
+        xhr.setRequestHeader("Authorization", `Bearer ${state.githubToken}`);
+        xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && typeof onProgress === "function") {
+            onProgress(Math.round((e.loaded / e.total) * 100));
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try { resolve(JSON.parse(xhr.responseText)); } catch { resolve({}); }
+          } else {
+            reject(new Error(`HTTP ${xhr.status}`));
+          }
+        };
+        xhr.onerror = () => reject(new Error("Lỗi mạng khi tải lên"));
+        xhr.send(JSON.stringify(payload));
+      });
+    }
+
+    function setUploadProgress(visible, pct = 0, label = "") {
+      const box = $("uploadProgress");
+      if (!visible) {
+        box.classList.add("hidden");
+        $("uploadProgressFill").style.width = "0%";
+        $("uploadProgressPct").textContent = "0%";
+        return;
+      }
+      box.classList.remove("hidden");
+      const safePct = Math.max(0, Math.min(100, pct));
+      $("uploadProgressFill").style.width = `${safePct}%`;
+      $("uploadProgressPct").textContent = `${safePct}%`;
+      if (label) $("uploadProgressLabel").textContent = label;
+    }
+
+    async function waitAndAutoRefreshRepo(uploadedPath) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        await new Promise((r) => setTimeout(r, attempt === 0 ? 700 : 1400));
+        try {
+          const files = await fetchGithubDir(BASE_PATH);
+          state.items = files;
+          renderAll();
+          if (files.some((f) => f.path === uploadedPath)) {
+            return true;
+          }
+        } catch {}
+      }
+      return false;
+    }
+
     async function handleUpload() {
       if (!state.githubToken) {
         toast("Chưa có GitHub Token từ Firebase. Nhấn Làm mới từ Firebase trước.", "error");
@@ -1079,56 +1185,74 @@
       const btn = $("btnUpload");
       btn.disabled = true;
       btn.textContent = "Đang tải lên...";
+      setUploadProgress(true, 5, "Đang mã hóa tệp...");
       try {
         const folder = ($("customFolder").value.trim() || $("uploadFolder").value).replace(/^\/+|\/+$/g, "");
         const filePath = `${BASE_PATH}/${folder}/${state.selectedFile.name}`;
         const content = await fileToBase64(state.selectedFile);
         const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeURI(filePath)}`;
-        const res = await fetch(url, {
-          method: "PUT",
-          headers: {
-            Accept: "application/vnd.github+json",
-            Authorization: `Bearer ${state.githubToken}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ message: `Upload ${state.selectedFile.name}`, content, branch: REPO_BRANCH })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const hasCover = Boolean(state.selectedCover);
 
-        if (state.selectedCover) {
+        const uploadJson = await putGithubFileWithProgress(
+          url,
+          { message: `Upload ${state.selectedFile.name}`, content, branch: REPO_BRANCH },
+          (pct) => {
+            const mapped = hasCover ? Math.round(pct * 0.7) : Math.round(pct * 0.85);
+            setUploadProgress(true, Math.max(10, mapped), "Đang tải tệp lên GitHub...");
+          }
+        );
+
+        const uploadedDownloadUrl = (uploadJson && uploadJson.content && uploadJson.content.download_url)
+          || `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/${filePath}`;
+        const uploadedSha = (uploadJson && uploadJson.content && uploadJson.content.sha) || "";
+
+        if (hasCover) {
+          setUploadProgress(true, 74, "Đang lưu ảnh bìa...");
           const stem = state.selectedFile.name.replace(/\.[^/.]+$/, "");
           const ext = (state.selectedCover.name.split(".").pop() || "jpg").toLowerCase();
-          const coverPath = `${BASE_PATH}/anh/${stem}.${ext}`;
+          const coverPath = `${BASE_PATH}/covers/${stem}.${ext}`;
           const coverContent = await fileToBase64(state.selectedCover);
           const coverApiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeURI(coverPath)}`;
-          const coverRes = await fetch(coverApiUrl, {
-            method: "PUT",
-            headers: {
-              Accept: "application/vnd.github+json",
-              Authorization: `Bearer ${state.githubToken}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ message: `Upload cover for ${state.selectedFile.name}`, content: coverContent, branch: REPO_BRANCH })
-          });
-          if (coverRes.ok) {
-            const coverJson = await coverRes.json().catch(() => null);
-            const rawCover = (coverJson && coverJson.content && coverJson.content.download_url)
-              || `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/${coverPath}`;
-            saveCoverForPath(filePath, rawCover);
-          }
+          const coverJson = await putGithubFileWithProgress(
+            coverApiUrl,
+            { message: `Upload cover for ${state.selectedFile.name}`, content: coverContent, branch: REPO_BRANCH },
+            (pct) => setUploadProgress(true, 74 + Math.round(pct * 0.16), "Đang tải ảnh bìa...")
+          );
+          const rawCover = (coverJson && coverJson.content && coverJson.content.download_url)
+            || `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/${coverPath}`;
+          saveCoverForPath(filePath, rawCover);
         }
+
+        // Hiển thị ngay lập tức không cần F5
+        if (!state.items.some((x) => x.path === filePath)) {
+          state.items.unshift({
+            name: state.selectedFile.name,
+            path: filePath,
+            type: detectType(state.selectedFile.name),
+            size: state.selectedFile.size || 0,
+            url: uploadedDownloadUrl,
+            sha: uploadedSha
+          });
+          renderAll();
+        }
+
+        setUploadProgress(true, 95, "Đang tự động cập nhật danh sách...");
+        await waitAndAutoRefreshRepo(filePath);
+        setUploadProgress(true, 100, "Hoàn tất!");
 
         toast(`Đã tải lên: ${cleanDisplayName(state.selectedFile.name)}`, "success");
         state.selectedFile = null;
         state.selectedCover = null;
         $("fileInput").value = "";
         $("coverInput").value = "";
-        $("coverNameText").textContent = "Chưa chọn ảnh";
+        $("coverNameText").textContent = "Chưa chọn ảnh bìa";
         $("btnClearCover").classList.add("hidden");
         $("dropzoneText").textContent = "Nhấn chọn hoặc kéo thả tệp vào đây";
-        await syncRepo(false);
+        setTimeout(() => setUploadProgress(false), 1200);
       } catch (err) {
+        setUploadProgress(true, 100, "Tải lên thất bại");
         toast("Tải lên thất bại: " + (err.message || err), "error");
+        setTimeout(() => setUploadProgress(false), 1800);
       } finally {
         btn.disabled = false;
         btn.textContent = "↑ Tải lên repo GitHub";
@@ -1252,10 +1376,21 @@
           $("dropzoneText").textContent = `${state.selectedFile.name} (${formatBytes(state.selectedFile.size)})`;
         }
       });
+      function syncCoverPickerVisibility() {
+        const isImg = state.selectedFile && detectType(state.selectedFile.name) === "image";
+        $("coverPickerRow").classList.toggle("hidden", Boolean(isImg));
+        if (isImg) {
+          state.selectedCover = null;
+          $("coverInput").value = "";
+          $("coverNameText").textContent = "Chưa chọn ảnh bìa";
+          $("btnClearCover").classList.add("hidden");
+        }
+      }
       fi.addEventListener("change", () => {
         if (fi.files[0]) {
           state.selectedFile = fi.files[0];
           $("dropzoneText").textContent = `${state.selectedFile.name} (${formatBytes(state.selectedFile.size)})`;
+          syncCoverPickerVisibility();
         }
       });
       $("btnUpload").addEventListener("click", handleUpload);
