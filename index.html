@@ -597,6 +597,7 @@
     ];
 
     const COVER_MAP_KEY = "kho_media_covers_v1";
+    const ITEMS_CACHE_KEY = "kho_media_items_cache_v1";
     const state = {
       items: [],
       covers: {},
@@ -738,20 +739,41 @@
       }
     }
 
-    async function fetchGithubDir(path) {
+    function loadCachedItems() {
+      try {
+        const raw = localStorage.getItem(ITEMS_CACHE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed) && parsed.length) {
+          state.items = parsed;
+          return true;
+        }
+      } catch {}
+      return false;
+    }
+
+    function saveCachedItems(files) {
+      try {
+        if (Array.isArray(files) && files.length) {
+          localStorage.setItem(ITEMS_CACHE_KEY, JSON.stringify(files));
+        }
+      } catch {}
+    }
+
+    async function fetchGithubDir(path, depth = 0) {
       const headers = { Accept: "application/vnd.github+json" };
       if (state.githubToken) headers.Authorization = `Bearer ${state.githubToken}`;
-      const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeURI(path)}?ref=${REPO_BRANCH}`;
-      const res = await fetch(url, { headers });
+      const cacheBust = `t=${Date.now()}`;
+      const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeURI(path)}?ref=${REPO_BRANCH}&${cacheBust}`;
+      const res = await fetch(url, { headers, cache: "no-store" });
       if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`);
       const list = await res.json();
       if (!Array.isArray(list)) return [];
 
       const files = [];
+      const dirTasks = [];
       for (const entry of list) {
-        if (entry.type === "dir") {
-          const sub = await fetchGithubDir(entry.path);
-          files.push(...sub);
+        if (entry.type === "dir" && depth < 4) {
+          dirTasks.push(fetchGithubDir(entry.path, depth + 1));
         } else if (entry.type === "file") {
           files.push({
             name: entry.name,
@@ -763,17 +785,36 @@
           });
         }
       }
+      if (dirTasks.length) {
+        const results = await Promise.allSettled(dirTasks);
+        for (const r of results) {
+          if (r.status === "fulfilled" && Array.isArray(r.value)) {
+            files.push(...r.value);
+          }
+        }
+      }
       return files;
     }
 
     async function syncRepo(notify = false) {
+      if (!state.githubToken) {
+        await loadTokenFromFirebase(false);
+      }
       try {
         const files = await fetchGithubDir(BASE_PATH);
-        state.items = files;
-        if (notify) toast(`Đã đồng bộ ${files.length} tệp từ GitHub`, "success");
+        if (files.length) {
+          state.items = files;
+          saveCachedItems(files);
+        } else if (!state.items.length) {
+          state.items = [...SAMPLE_ITEMS];
+        }
+        if (notify) toast(`Đã đồng bộ ${state.items.filter((x) => !isCoverImageItem(x)).length} tệp từ GitHub`, "success");
       } catch (err) {
+        if (!state.items.length) {
+          loadCachedItems();
+        }
         if (!state.items.length) state.items = [...SAMPLE_ITEMS];
-        if (notify) toast("Không đọc được GitHub repo, đang giữ danh sách hiện tại", "error");
+        if (notify) toast("Không đọc được GitHub repo, đang giữ danh sách đã lưu", "error");
       }
       renderAll();
     }
@@ -1000,17 +1041,14 @@
     }
 
     function isCoverImageItem(item) {
-      if (item.type !== "image") return false;
+      if (!item || item.type !== "image") return false;
       const normPath = String(item.path || "").toLowerCase();
       if (normPath.startsWith(`${BASE_PATH}/covers/`) || normPath.startsWith(`${BASE_PATH}/anh/_cover_`)) {
         return true;
       }
       const coverValues = new Set(Object.values(state.covers || {}));
       if (coverValues.has(item.url)) return true;
-      const base = item.name.replace(/\.[^/.]+$/, "").toLowerCase();
-      return state.items.some(
-        (x) => x.type !== "image" && x.name.replace(/\.[^/.]+$/, "").toLowerCase() === base
-      );
+      return false;
     }
 
     function getVisibleMediaItems() {
@@ -1233,6 +1271,7 @@
             url: uploadedDownloadUrl,
             sha: uploadedSha
           });
+          saveCachedItems(state.items);
           renderAll();
         }
 
@@ -1307,6 +1346,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || "dark");
       loadCoversMap();
+      if (loadCachedItems()) renderAll();
 
       $("btnThemeToggle").addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-theme");
