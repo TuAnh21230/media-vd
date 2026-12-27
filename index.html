@@ -442,6 +442,12 @@
             <div id="dropzoneText">Nhấn chọn hoặc kéo thả tệp vào đây</div>
             <input id="fileInput" type="file" hidden />
           </div>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+            <label class="btn" for="coverInput" style="flex:1;">🖼️ Chọn ảnh bìa (tùy chọn)</label>
+            <input id="coverInput" type="file" accept="image/*" hidden />
+            <span class="muted" id="coverNameText">Chưa chọn ảnh</span>
+            <button class="btn btn-icon hidden" id="btnClearCover" type="button" title="Bỏ ảnh bìa">✕</button>
+          </div>
           <button class="btn btn-primary" id="btnUpload" type="button" style="width:100%;">↑ Tải lên repo GitHub</button>
         </div>
       </div>
@@ -469,6 +475,7 @@
   </main>
 
   <div class="card audio-bar hidden" id="audioBar">
+    <img id="audioCover" src="" alt="Ảnh bìa" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid var(--border);display:none;" />
     <button class="btn btn-icon btn-primary" id="btnAudioPlayPause" type="button">▶</button>
     <div class="audio-info">
       <strong id="audioTitle">Chưa chọn bài nhạc</strong>
@@ -575,14 +582,21 @@
       }
     ];
 
+    const COVER_MAP_KEY = "kho_media_covers_v1";
     const state = {
       items: [],
+      covers: {},
+      playlist: [],
+      currentAudioIdx: -1,
+      isTransitioning: false,
+      fadeRaf: null,
       filter: "all",
       search: "",
       sort: "name",
       viewMode: "grid",
       githubToken: "",
       selectedFile: null,
+      selectedCover: null,
       pendingDelete: null
     };
 
@@ -846,10 +860,11 @@
         const card = document.createElement("article");
         card.className = "card media-card";
 
+        const coverUrl = getItemCover(item);
         const thumb = document.createElement("div");
         thumb.className = "thumb";
-        thumb.innerHTML = item.type === "image"
-          ? `<img src="${item.url}" alt="${cleanDisplayName(item.name)}" loading="lazy" />`
+        thumb.innerHTML = coverUrl
+          ? `<img src="${coverUrl}" alt="${cleanDisplayName(item.name)}" loading="lazy" />`
           : typeEmoji(item.type);
         thumb.addEventListener("click", () => openItem(item));
 
@@ -924,16 +939,98 @@
       renderAdminTable();
     }
 
+    function loadCoversMap() {
+      try {
+        state.covers = JSON.parse(localStorage.getItem(COVER_MAP_KEY) || "{}") || {};
+      } catch {
+        state.covers = {};
+      }
+    }
+
+    function saveCoverForPath(path, url) {
+      if (!path || !url) return;
+      state.covers[path] = url;
+      try {
+        localStorage.setItem(COVER_MAP_KEY, JSON.stringify(state.covers));
+      } catch {}
+    }
+
+    function getItemCover(item) {
+      if (item.type === "image") return item.url;
+      if (state.covers[item.path]) return state.covers[item.path];
+      const base = item.name.replace(/\.[^/.]+$/, "").toLowerCase();
+      const matchedImage = state.items.find(
+        (x) => x.type === "image" && x.name.replace(/\.[^/.]+$/, "").toLowerCase() === base
+      );
+      return matchedImage ? matchedImage.url : "";
+    }
+
+    function cancelAudioFade() {
+      if (state.fadeRaf) {
+        cancelAnimationFrame(state.fadeRaf);
+        state.fadeRaf = null;
+      }
+    }
+
+    function fadeVolume(audio, fromVol, toVol, durationMs, onDone) {
+      cancelAudioFade();
+      const start = performance.now();
+      audio.volume = Math.max(0, Math.min(1, fromVol));
+      function step(now) {
+        const t = Math.min(1, (now - start) / durationMs);
+        audio.volume = Math.max(0, Math.min(1, fromVol + (toVol - fromVol) * t));
+        if (t < 1) {
+          state.fadeRaf = requestAnimationFrame(step);
+        } else {
+          state.fadeRaf = null;
+          if (typeof onDone === "function") onDone();
+        }
+      }
+      state.fadeRaf = requestAnimationFrame(step);
+    }
+
+    function buildAudioPlaylist(startItem) {
+      const filtered = getFilteredItems().filter((x) => x.type === "audio");
+      const pool = filtered.length ? filtered : state.items.filter((x) => x.type === "audio");
+      state.playlist = pool.length ? pool : [startItem];
+      const idx = state.playlist.findIndex((x) => x.path === startItem.path && x.name === startItem.name);
+      state.currentAudioIdx = idx >= 0 ? idx : 0;
+    }
+
+    function playAudioAt(index, { fadeIn = false } = {}) {
+      if (!state.playlist.length) return;
+      const safeIdx = ((index % state.playlist.length) + state.playlist.length) % state.playlist.length;
+      state.currentAudioIdx = safeIdx;
+      const item = state.playlist[safeIdx];
+      const audio = $("audioEl");
+      const coverImg = $("audioCover");
+      const coverUrl = getItemCover(item);
+
+      state.isTransitioning = false;
+      audio.src = item.url;
+      audio.volume = fadeIn ? 0.02 : 1;
+      $("audioTitle").textContent = cleanDisplayName(item.name);
+      $("audioMeta").textContent = `${typeLabel(item.type)} • ${formatBytes(item.size)} (${safeIdx + 1}/${state.playlist.length})`;
+      $("audioDownload").href = item.url;
+      if (coverUrl) {
+        coverImg.src = coverUrl;
+        coverImg.style.display = "block";
+      } else {
+        coverImg.removeAttribute("src");
+        coverImg.style.display = "none";
+      }
+      $("btnAudioPlayPause").textContent = "❚❚";
+      $("audioBar").classList.remove("hidden");
+
+      audio.play().then(() => {
+        if (fadeIn) fadeVolume(audio, 0.02, 1, 2200);
+      }).catch(() => {});
+    }
+
     function openItem(item) {
       if (item.type === "audio") {
-        const audio = $("audioEl");
-        audio.src = item.url;
-        audio.play().catch(() => {});
-        $("audioTitle").textContent = cleanDisplayName(item.name);
-        $("audioMeta").textContent = `${typeLabel(item.type)} • ${formatBytes(item.size)}`;
-        $("audioDownload").href = item.url;
-        $("btnAudioPlayPause").textContent = "❚❚";
-        $("audioBar").classList.remove("hidden");
+        buildAudioPlaylist(item);
+        playAudioAt(state.currentAudioIdx, { fadeIn: false });
         return;
       }
       $("previewTitle").textContent = cleanDisplayName(item.name);
@@ -997,9 +1094,37 @@
           body: JSON.stringify({ message: `Upload ${state.selectedFile.name}`, content, branch: REPO_BRANCH })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        if (state.selectedCover) {
+          const stem = state.selectedFile.name.replace(/\.[^/.]+$/, "");
+          const ext = (state.selectedCover.name.split(".").pop() || "jpg").toLowerCase();
+          const coverPath = `${BASE_PATH}/anh/${stem}.${ext}`;
+          const coverContent = await fileToBase64(state.selectedCover);
+          const coverApiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeURI(coverPath)}`;
+          const coverRes = await fetch(coverApiUrl, {
+            method: "PUT",
+            headers: {
+              Accept: "application/vnd.github+json",
+              Authorization: `Bearer ${state.githubToken}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ message: `Upload cover for ${state.selectedFile.name}`, content: coverContent, branch: REPO_BRANCH })
+          });
+          if (coverRes.ok) {
+            const coverJson = await coverRes.json().catch(() => null);
+            const rawCover = (coverJson && coverJson.content && coverJson.content.download_url)
+              || `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/${coverPath}`;
+            saveCoverForPath(filePath, rawCover);
+          }
+        }
+
         toast(`Đã tải lên: ${cleanDisplayName(state.selectedFile.name)}`, "success");
         state.selectedFile = null;
+        state.selectedCover = null;
         $("fileInput").value = "";
+        $("coverInput").value = "";
+        $("coverNameText").textContent = "Chưa chọn ảnh";
+        $("btnClearCover").classList.add("hidden");
         $("dropzoneText").textContent = "Nhấn chọn hoặc kéo thả tệp vào đây";
         await syncRepo(false);
       } catch (err) {
@@ -1057,6 +1182,7 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || "dark");
+      loadCoversMap();
 
       $("btnThemeToggle").addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-theme");
@@ -1144,13 +1270,33 @@
         $("previewBox").innerHTML = "";
       });
 
+      const coverInput = $("coverInput");
+      coverInput.addEventListener("change", () => {
+        if (coverInput.files[0]) {
+          state.selectedCover = coverInput.files[0];
+          $("coverNameText").textContent = state.selectedCover.name;
+          $("btnClearCover").classList.remove("hidden");
+        }
+      });
+      $("btnClearCover").addEventListener("click", () => {
+        state.selectedCover = null;
+        coverInput.value = "";
+        $("coverNameText").textContent = "Chưa chọn ảnh";
+        $("btnClearCover").classList.add("hidden");
+      });
+
       const audio = $("audioEl");
       $("btnAudioPlayPause").addEventListener("click", () => {
+        cancelAudioFade();
+        audio.volume = 1;
         if (audio.paused) { audio.play().catch(() => {}); $("btnAudioPlayPause").textContent = "❚❚"; }
         else { audio.pause(); $("btnAudioPlayPause").textContent = "▶"; }
       });
       $("btnAudioClose").addEventListener("click", () => {
+        cancelAudioFade();
+        state.isTransitioning = false;
         audio.pause();
+        audio.volume = 1;
         audio.src = "";
         $("audioBar").classList.add("hidden");
       });
@@ -1158,6 +1304,29 @@
         $("audioCurrent").textContent = formatTime(audio.currentTime);
         $("audioDuration").textContent = formatTime(audio.duration);
         $("audioScrub").value = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+        if (
+          !state.isTransitioning &&
+          state.playlist.length > 1 &&
+          isFinite(audio.duration) &&
+          audio.duration > 5 &&
+          audio.duration - audio.currentTime <= 3.2
+        ) {
+          state.isTransitioning = true;
+          fadeVolume(audio, audio.volume, 0, 3000, () => {
+            if (state.isTransitioning) {
+              playAudioAt(state.currentAudioIdx + 1, { fadeIn: true });
+            }
+          });
+        }
+      });
+      audio.addEventListener("ended", () => {
+        cancelAudioFade();
+        audio.volume = 1;
+        if (state.playlist.length > 1) {
+          playAudioAt(state.currentAudioIdx + 1, { fadeIn: true });
+        } else {
+          $("btnAudioPlayPause").textContent = "▶";
+        }
       });
       $("audioScrub").addEventListener("input", (e) => {
         if (audio.duration) audio.currentTime = (Number(e.target.value) / 100) * audio.duration;
