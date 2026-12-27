@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kho Media — Media Vault</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Design tokens for Dark (default) and Light glassmorphism themes */
+        :root {
+            --bg-main: #07090e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --glass-bg: rgba(255, 255, 255, 0.045);
+            --glass-strong: rgba(11, 14, 23, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --ambient-bg: radial-gradient(circle at 50% 0%, #111833 0%, #07090e 68%);
+            --loader-rgb: 255 255 255;
+        }
+
+        [data-theme="light"] {
+            --bg-main: #f3f6fc;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --glass-bg: rgba(255, 255, 255, 0.78);
+            --glass-strong: rgba(255, 255, 255, 0.9);
+            --glass-border: rgba(15, 23, 42, 0.11);
+            --ambient-bg: radial-gradient(circle at 50% 0%, #dbeafe 0%, #f3f6fc 70%);
+            --loader-rgb: 15 23 42;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--ambient-bg);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--glass-border);
+        }
+
+        .glass-strong {
+            background: var(--glass-strong);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+        }
+
+        .text-muted { color: var(--text-muted); }
+
+        /* 16x16px stepped loader used inside the Firebase token refresh button */
+        .loader {
+            width: 16px;
+            height: 16px;
+            aspect-ratio: 1;
+            display: inline-grid;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background:
+                linear-gradient(0deg, rgb(var(--loader-rgb) / 50%) 30%, #0000 0 70%, rgb(var(--loader-rgb) / 100%) 0) 50%/8% 100%,
+                linear-gradient(90deg, rgb(var(--loader-rgb) / 25%) 30%, #0000 0 70%, rgb(var(--loader-rgb) / 75%) 0) 50%/100% 8%;
+            background-repeat: no-repeat;
+            animation: l23 1s infinite steps(12);
+        }
+
+        .loader::before,
+        .loader::after {
+            content: "";
+            grid-area: 1/1;
+            border-radius: 50%;
+            background: inherit;
+            opacity: 0.915;
+            transform: rotate(30deg);
+        }
+
+        .loader::after {
+            opacity: 0.83;
+            transform: rotate(60deg);
+        }
+
+        @keyframes l23 {
+            100% { transform: rotate(1turn); }
+        }
+    </style>
+</head>
+<body class="pb-28">
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-5 right-5 z-50 hidden max-w-sm rounded-2xl glass-strong px-4 py-3 text-sm font-medium shadow-2xl border border-indigo-400/30"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 glass-strong border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center text-white shadow-lg">
+                    <i data-lucide="folder-heart" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="font-bold text-sm sm:text-base leading-tight">Kho Media</div>
+                    <div class="text-[11px] text-muted">TuAnh21230/media-vd</div>
+                </div>
+            </button>
+
+            <div class="flex items-center gap-2">
+                <button id="btnSync" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl glass text-xs sm:text-sm font-medium hover:opacity-90 transition">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 text-cyan-400"></i>
+                    <span class="hidden sm:inline">Đồng bộ</span>
+                </button>
+                <button id="themeToggleBtn" type="button" class="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl glass hover:opacity-90 transition" title="Chuyển giao diện Sáng / Tối" aria-label="Chuyển giao diện Sáng / Tối">
+                    <i id="themeIcon" data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
+                </button>
+                <button id="btnToggleAdmin" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-lg transition">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span id="adminNavLabel">Trang Quản Trị</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+        <!-- Public Gallery View -->
+        <section id="publicView" class="space-y-6">
+            <div class="rounded-3xl glass-strong p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-2 max-w-2xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-400/25">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        Media Vault
+                    </span>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight">Thư viện Video, Nhạc, Ảnh & Tài liệu</h1>
+                    <p class="text-sm sm:text-base text-muted">Duyệt, nghe trực tiếp, xem trước và tải tệp từ kho lưu trữ GitHub.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3 shrink-0">
+                    <div class="rounded-2xl glass px-4 py-3">
+                        <div class="text-xs text-muted">Tổng tệp</div>
+                        <div id="statTotalFiles" class="text-2xl font-bold">0</div>
+                    </div>
+                    <div class="rounded-2xl glass px-4 py-3">
+                        <div class="text-xs text-muted">Tổng dung lượng</div>
+                        <div id="statTotalSize" class="text-2xl font-bold">0 MB</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter & Search -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="searchInput" type="text" placeholder="Tìm kiếm tên tệp..." class="w-full pl-10 pr-4 py-2.5 rounded-xl glass text-sm outline-none focus:ring-2 focus:ring-indigo-500/50">
+                </div>
+                <div id="categoryTabs" class="flex flex-wrap gap-2">
+                    <button data-cat="all" type="button" class="cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white">Tất cả</button>
+                    <button data-cat="video" type="button" class="cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold glass">Video</button>
+                    <button data-cat="audio" type="button" class="cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold glass">Nhạc</button>
+                    <button data-cat="image" type="button" class="cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold glass">Ảnh</button>
+                    <button data-cat="document" type="button" class="cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold glass">Tài liệu</button>
+                </div>
+            </div>
+
+            <!-- Media Grid (shows only Title, Type, formatted Size) -->
+            <div id="mediaGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+            <div id="emptyState" class="hidden rounded-3xl glass p-12 text-center space-y-2">
+                <i data-lucide="inbox" class="w-10 h-10 mx-auto text-muted"></i>
+                <p class="font-semibold">Chưa có tệp nào phù hợp</p>
+                <p class="text-sm text-muted">Hãy bấm Đồng bộ hoặc vào Trang Quản Trị để tải tệp lên.</p>
+            </div>
+        </section>
+
+        <!-- Admin View -->
+        <section id="adminView" class="hidden space-y-6">
+            <!-- Admin Login Card -->
+            <div id="adminLoginCard" class="max-w-md mx-auto rounded-3xl glass-strong p-6 sm:p-8 space-y-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold">Đăng nhập Quản trị</h2>
+                        <p class="text-xs text-muted">Mật khẩu cố định trong mã nguồn GitHub</p>
+                    </div>
+                </div>
+                <form id="adminLoginForm" class="space-y-3">
+                    <input id="adminPasswordInput" type="password" required placeholder="Nhập mật khẩu quản trị..." class="w-full px-4 py-2.5 rounded-xl glass text-sm outline-none focus:ring-2 focus:ring-indigo-500/50">
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition">
+                        Đăng nhập
+                    </button>
+                </form>
+            </div>
+
+            <!-- Admin Dashboard -->
+            <div id="adminDashboard" class="hidden space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-3xl glass-strong p-5">
+                    <div>
+                        <h2 class="text-xl font-bold">Bảng điều khiển Quản trị</h2>
+                        <p class="text-xs text-muted">Đổi mật khẩu quản trị trực tiếp trên file code tại GitHub.</p>
+                    </div>
+                    <button id="btnLogoutAdmin" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl glass text-sm font-medium hover:bg-rose-500/20 hover:text-rose-300 transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Đăng xuất</span>
+                    </button>
+                </div>
+
+                <!-- Read-Only GitHub Token Card (from Firebase Firestore config/github) -->
+                <div class="rounded-3xl glass-strong p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-base">GitHub Token (Chỉ đọc từ Firebase)</h3>
+                            <p id="firebaseTokenStatus" class="text-xs text-muted">Đang kiểm tra Firestore config/github...</p>
+                        </div>
+                        <button id="btnRefreshToken" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition disabled:opacity-70">
+                            <i id="refreshTokenIcon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span id="refreshTokenText">Làm mới từ Firebase</span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div class="rounded-2xl glass p-3">
+                            <div class="text-muted">Repository</div>
+                            <div id="cfgRepoLabel" class="font-semibold mt-0.5">TuAnh21230/media-vd</div>
+                        </div>
+                        <div class="rounded-2xl glass p-3">
+                            <div class="text-muted">Branch & Thư mục gốc</div>
+                            <div id="cfgBranchLabel" class="font-semibold mt-0.5">main / file</div>
+                        </div>
+                        <div class="rounded-2xl glass p-3">
+                            <div class="text-muted">Trạng thái Token</div>
+                            <div id="cfgTokenMasked" class="font-semibold mt-0.5">Chưa tải</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upload File Card -->
+                <form id="uploadForm" class="rounded-3xl glass-strong p-5 sm:p-6 space-y-4">
+                    <h3 class="font-bold text-base">Tải tệp lên GitHub</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs text-muted mb-1">Thư mục (file/...)</label>
+                            <select id="uploadFolder" class="w-full px-3.5 py-2.5 rounded-xl glass text-sm outline-none">
+                                <option value="video">video</option>
+                                <option value="nhac">nhac</option>
+                                <option value="anh">anh</option>
+                                <option value="tai-lieu">tai-lieu</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs text-muted mb-1">Chọn tệp</label>
+                            <input id="uploadFileInput" type="file" required class="w-full px-3 py-2 rounded-xl glass text-sm">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span id="uploadProgressText" class="text-xs text-muted">Sẵn sàng tải lên</span>
+                        <button id="btnUploadSubmit" type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition disabled:opacity-60">
+                            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                            <span>Tải lên</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Admin File Table (Title, Type, Size, Action only) -->
+                <div class="rounded-3xl glass-strong overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="border-b border-white/10 text-xs uppercase text-muted">
+                                <tr>
+                                    <th class="px-5 py-3.5">Tên tệp</th>
+                                    <th class="px-5 py-3.5">Loại</th>
+                                    <th class="px-5 py-3.5">Dung lượng</th>
+                                    <th class="px-5 py-3.5 text-right">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminFileTableBody" class="divide-y divide-white/10"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Sticky Mini Audio Player -->
+    <div id="miniAudioDock" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 hidden w-[94%] max-w-2xl rounded-2xl glass-strong px-4 py-3 shadow-2xl border border-indigo-400/30">
+        <div class="flex items-center gap-3">
+            <button id="audioPlayPauseBtn" type="button" class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <i id="audioPlayIcon" data-lucide="pause" class="w-4 h-4"></i>
+            </button>
+            <div class="min-w-0 flex-1">
+                <div id="audioTitle" class="text-sm font-semibold truncate">Đang phát...</div>
+                <div class="flex items-center gap-2 mt-1">
+                    <span id="audioCurrentTime" class="text-[11px] text-muted">0:00</span>
+                    <input id="audioSeek" type="range" min="0" max="100" value="0" class="w-full accent-indigo-500 h-1.5">
+                    <span id="audioDuration" class="text-[11px] text-muted">0:00</span>
+                </div>
+            </div>
+            <button id="audioCloseBtn" type="button" class="p-2 rounded-xl hover:bg-white/10 text-muted" aria-label="Đóng trình phát">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <audio id="audioElement" class="hidden"></audio>
+    </div>
+
+    <!-- Media Preview Modal -->
+    <div id="previewModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm p-4 flex items-center justify-center">
+        <div class="w-full max-w-3xl rounded-3xl glass-strong overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+                <div>
+                    <h3 id="previewTitle" class="font-bold text-base">Xem trước</h3>
+                    <p id="previewMeta" class="text-xs text-muted"></p>
+                </div>
+                <button id="closePreviewModal" type="button" class="p-2 rounded-xl hover:bg-white/10">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="previewBody" class="p-5 flex items-center justify-center min-h-[260px]"></div>
+        </div>
+    </div>
+
+    <!-- Delete Password Confirmation Modal -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm p-4 flex items-center justify-center">
+        <form id="deleteConfirmForm" class="w-full max-w-md rounded-3xl glass-strong p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-base">Xác nhận xóa tệp</h3>
+                    <p id="deleteTargetName" class="text-xs text-muted truncate"></p>
+                </div>
+            </div>
+            <input id="deletePasswordInput" type="password" required placeholder="Nhập mật khẩu quản trị để xóa..." class="w-full px-4 py-2.5 rounded-xl glass text-sm outline-none focus:ring-2 focus:ring-rose-500/50">
+            <div class="flex justify-end gap-2">
+                <button id="cancelDeleteBtn" type="button" class="px-4 py-2 rounded-xl glass text-sm font-medium">Hủy</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">Xóa tệp</button>
+            </div>
+        </form>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // Fixed admin password (change directly in GitHub source code)
+        const ADMIN_PASSWORD = "sungtuananh";
+        const ADMIN_SESSION_KEY = "kho_media_admin_session_v1";
+        const THEME_STORAGE_KEY = "media_vault_theme";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAar7jsQD0DwM5amUZtY0q_6dIh-zsSu6k",
+            authDomain: "media-vd.firebaseapp.com",
+            projectId: "media-vd",
+            storageBucket: "media-vd.firebasestorage.app",
+            messagingSenderId: "710481644883",
+            appId: "1:710481644883:web:1f7d91102c24e70bd265a6",
+            measurementId: "G-7FBB126MP3"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const state = {
+            items: [],
+            category: "all",
+            search: "",
+            pendingDelete: null,
+            githubConfig: {
+                token: "",
+                owner: "TuAnh21230",
+                repo: "media-vd",
+                branch: "main",
+                basePath: "file"
+            }
+        };
+
+        const $ = (id) => document.getElementById(id);
+
+        function refreshIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === "function") {
+                window.lucide.createIcons();
+            }
+        }
+
+        function showToast(message, isError = false) {
+            const el = $("toast");
+            el.textContent = message;
+            el.className = `fixed top-5 right-5 z-50 max-w-sm rounded-2xl glass-strong px-4 py-3 text-sm font-medium shadow-2xl border ${
+                isError ? "border-rose-500/50 text-rose-300" : "border-emerald-500/40 text-emerald-200"
+            }`;
+            el.classList.remove("hidden");
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => el.classList.add("hidden"), 3400);
+        }
+
+        function applyTheme(theme) {
+            const mode = theme === "light" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", mode);
+            document.documentElement.classList.toggle("dark", mode === "dark");
+            try { localStorage.setItem(THEME_STORAGE_KEY, mode); } catch (_) {}
+            const icon = $("themeIcon");
+            if (icon) {
+                icon.setAttribute("data-lucide", mode === "light" ? "moon" : "sun");
+                icon.className = mode === "light" ? "w-4 h-4 text-indigo-600" : "w-4 h-4 text-amber-400";
+                refreshIcons();
+            }
+        }
+
+        function formatSize(bytes = 0) {
+            if (!bytes || bytes <= 0) return "0 B";
+            const units = ["B", "KB", "MB", "GB"];
+            const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+            return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+        }
+
+        function detectType(filename) {
+            const ext = (filename.split(".").pop() || "").toLowerCase();
+            if (["mp4", "webm", "mov", "mkv", "avi"].includes(ext)) return "video";
+            if (["mp3", "wav", "ogg", "m4a", "flac"].includes(ext)) return "audio";
+            if (["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ext)) return "image";
+            return "document";
+        }
+
+        function typeLabel(type) {
+            return { video: "Video", audio: "Nhạc", image: "Ảnh", document: "Tài liệu" }[type] || "Tài liệu";
+        }
+
+        function cleanTitle(filename) {
+            return filename.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ").trim() || filename;
+        }
+
+        function isAdminLoggedIn() {
+            try { return sessionStorage.getItem(ADMIN_SESSION_KEY) === "1"; } catch (_) { return false; }
+        }
+
+        function setAdminView(open) {
+            $("publicView").classList.toggle("hidden", open);
+            $("adminView").classList.toggle("hidden", !open);
+            $("adminNavLabel").textContent = open ? "Thư viện" : "Trang Quản Trị";
+            if (open) {
+                const logged = isAdminLoggedIn();
+                $("adminLoginCard").classList.toggle("hidden", logged);
+                $("adminDashboard").classList.toggle("hidden", !logged);
+                if (logged) {
+                    renderAdminTable();
+                    if (!state.githubConfig.token) refreshTokenFromFirebase();
+                }
+            }
+        }
+
+        // Read-only GitHub token loader from Firestore config/github with 600ms minimum loader display
+        async function refreshTokenFromFirebase() {
+            const btn = $("btnRefreshToken");
+            const textEl = $("refreshTokenText");
+            const iconEl = $("refreshTokenIcon");
+            const start = Date.now();
+
+            btn.disabled = true;
+            textEl.textContent = "Đang tải...";
+            const spinner = document.createElement("span");
+            spinner.className = "loader";
+            iconEl.replaceWith(spinner);
+
+            try {
+                const snap = await getDoc(doc(db, "config", "github"));
+                if (snap.exists()) {
+                    const data = snap.data() || {};
+                    state.githubConfig = {
+                        token: (data.token || "").trim(),
+                        owner: data.owner || "TuAnh21230",
+                        repo: data.repo || "media-vd",
+                        branch: data.branch || "main",
+                        basePath: data.basePath || "file"
+                    };
+                    $("cfgRepoLabel").textContent = `${state.githubConfig.owner}/${state.githubConfig.repo}`;
+                    $("cfgBranchLabel").textContent = `${state.githubConfig.branch} / ${state.githubConfig.basePath}`;
+                    $("cfgTokenMasked").textContent = state.githubConfig.token ? "Đã tải (chỉ đọc)" : "Thiếu token trong Firestore";
+                    $("firebaseTokenStatus").textContent = "Đã đồng bộ cấu hình từ Firestore config/github.";
+                    showToast("Đã làm mới GitHub Token từ Firebase.");
+                } else {
+                    $("firebaseTokenStatus").textContent = "Không tìm thấy document config/github trên Firestore.";
+                    showToast("Không tìm thấy config/github trên Firestore.", true);
+                }
+            } catch (err) {
+                $("firebaseTokenStatus").textContent = `Lỗi đọc Firestore: ${err.message}`;
+                showToast("Không thể đọc GitHub Token từ Firebase.", true);
+            } finally {
+                const elapsed = Date.now() - start;
+                if (elapsed < 600) {
+                    await new Promise((r) => setTimeout(r, 600 - elapsed));
+                }
+                const restoredIcon = document.createElement("i");
+                restoredIcon.id = "refreshTokenIcon";
+                restoredIcon.setAttribute("data-lucide", "refresh-cw");
+                restoredIcon.className = "w-4 h-4";
+                spinner.replaceWith(restoredIcon);
+                textEl.textContent = "Làm mới từ Firebase";
+                btn.disabled = false;
+                refreshIcons();
+            }
+        }
+
+        async function fetchGitHubTree(path) {
+            const { owner, repo, branch, token } = state.githubConfig;
+            const headers = token ? { Authorization: `Bearer ${token}` } : {};
+            const url = `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path)}?ref=${encodeURIComponent(branch)}`;
+            const res = await fetch(url, { headers });
+            if (res.status === 404) return [];
+            if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+            const entries = await res.json();
+            let results = [];
+            for (const entry of entries) {
+                if (entry.type === "dir") {
+                    const nested = await fetchGitHubTree(entry.path);
+                    results = results.concat(nested);
+                } else if (entry.type === "file" && entry.name !== "data.json") {
+                    results.push({
+                        name: entry.name,
+                        title: cleanTitle(entry.name),
+                        path: entry.path,
+                        sha: entry.sha,
+                        size: entry.size || 0,
+                        type: detectType(entry.name),
+                        url: entry.download_url || `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${entry.path}`
+                    });
+                }
+            }
+            return results;
+        }
+
+        async function syncMediaFromGitHub() {
+            try {
+                const files = await fetchGitHubTree(state.githubConfig.basePath);
+                state.items = files;
+                renderPublicGallery();
+                renderAdminTable();
+                showToast(`Đã đồng bộ ${files.length} tệp từ GitHub.`);
+            } catch (err) {
+                renderPublicGallery();
+                showToast(`Lỗi đồng bộ GitHub: ${err.message}`, true);
+            }
+        }
+
+        function renderPublicGallery() {
+            const q = state.search.toLowerCase();
+            const filtered = state.items.filter((item) => {
+                const matchCat = state.category === "all" || item.type === state.category;
+                const matchSearch = !q || item.title.toLowerCase().includes(q) || item.name.toLowerCase().includes(q);
+                return matchCat && matchSearch;
+            });
+
+            $("statTotalFiles").textContent = String(state.items.length);
+            const totalBytes = state.items.reduce((sum, item) => sum + (item.size || 0), 0);
+            $("statTotalSize").textContent = formatSize(totalBytes);
+
+            const grid = $("mediaGrid");
+            grid.innerHTML = "";
+            $("emptyState").classList.toggle("hidden", filtered.length > 0);
+
+            for (const item of filtered) {
+                const card = document.createElement("div");
+                card.className = "rounded-2xl glass p-4 flex flex-col justify-between gap-4 hover:border-indigo-400/40 transition";
+                card.innerHTML = `
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs text-muted">
+                            <span class="px-2.5 py-0.5 rounded-full glass font-medium">${typeLabel(item.type)}</span>
+                            <span>${formatSize(item.size)}</span>
+                        </div>
+                        <h3 class="font-bold text-sm sm:text-base line-clamp-2">${item.title}</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" data-action="open" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                            ${item.type === "audio" ? "Phát nhạc" : "Xem"}
+                        </button>
+                        <a href="${item.url}" download="${item.name}" target="_blank" rel="noopener" class="p-2 rounded-xl glass hover:opacity-85" title="Tải về">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                `;
+                card.querySelector('[data-action="open"]').addEventListener("click", () => openMedia(item));
+                grid.appendChild(card);
+            }
+            refreshIcons();
+        }
+
+        function renderAdminTable() {
+            const tbody = $("adminFileTableBody");
+            tbody.innerHTML = "";
+            if (!state.items.length) {
+                tbody.innerHTML = `<tr><td colspan="4" class="px-5 py-8 text-center text-muted">Chưa có tệp nào trong thư mục file/.</td></tr>`;
+                return;
+            }
+            for (const item of state.items) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td class="px-5 py-3.5 font-medium">${item.title}</td>
+                    <td class="px-5 py-3.5 text-muted">${typeLabel(item.type)}</td>
+                    <td class="px-5 py-3.5 text-muted">${formatSize(item.size)}</td>
+                    <td class="px-5 py-3.5 text-right">
+                        <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Xóa</span>
+                        </button>
+                    </td>
+                `;
+                tr.querySelector("button").addEventListener("click", () => {
+                    state.pendingDelete = item;
+                    $("deleteTargetName").textContent = item.title;
+                    $("deletePasswordInput").value = "";
+                    $("deleteModal").classList.remove("hidden");
+                });
+                tbody.appendChild(tr);
+            }
+            refreshIcons();
+        }
+
+        function openMedia(item) {
+            if (item.type === "audio") {
+                const audio = $("audioElement");
+                audio.src = item.url;
+                audio.play().catch(() => {});
+                $("audioTitle").textContent = item.title;
+                $("miniAudioDock").classList.remove("hidden");
+                $("audioPlayIcon").setAttribute("data-lucide", "pause");
+                refreshIcons();
+                return;
+            }
+
+            $("previewTitle").textContent = item.title;
+            $("previewMeta").textContent = `${typeLabel(item.type)} • ${formatSize(item.size)}`;
+            const body = $("previewBody");
+            if (item.type === "video") {
+                body.innerHTML = `<video src="${item.url}" controls autoplay class="w-full max-h-[65vh] rounded-2xl bg-black"></video>`;
+            } else if (item.type === "image") {
+                body.innerHTML = `<img src="${item.url}" alt="${item.title}" class="max-h-[65vh] rounded-2xl object-contain">`;
+            } else {
+                body.innerHTML = `<a href="${item.url}" target="_blank" rel="noopener" class="px-5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Mở tài liệu</a>`;
+            }
+            $("previewModal").classList.remove("hidden");
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function uploadFileToGitHub(e) {
+            e.preventDefault();
+            const file = $("uploadFileInput").files[0];
+            if (!file) return;
+            if (!state.githubConfig.token) {
+                showToast("Chưa có GitHub Token từ Firebase.", true);
+                return;
+            }
+
+            const folder = $("uploadFolder").value;
+            const safeName = file.name.replace(/\s+/g, "-");
+            const path = `${state.githubConfig.basePath}/${folder}/${safeName}`;
+            const { owner, repo, branch, token } = state.githubConfig;
+
+            $("btnUploadSubmit").disabled = true;
+            $("uploadProgressText").textContent = "Đang mã hóa và tải lên GitHub...";
+
+            try {
+                const content = await fileToBase64(file);
+                const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+                    method: "PUT",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        message: `upload ${safeName} to ${folder}`,
+                        content,
+                        branch
+                    })
+                });
+                if (!res.ok) throw new Error(`GitHub PUT ${res.status}`);
+                $("uploadForm").reset();
+                $("uploadProgressText").textContent = "Tải lên thành công.";
+                showToast(`Đã tải "${cleanTitle(safeName)}" lên GitHub.`);
+                await syncMediaFromGitHub();
+            } catch (err) {
+                $("uploadProgressText").textContent = `Lỗi: ${err.message}`;
+                showToast(`Tải lên thất bại: ${err.message}`, true);
+            } finally {
+                $("btnUploadSubmit").disabled = false;
+            }
+        }
+
+        async function deleteFileFromGitHub(e) {
+            e.preventDefault();
+            const password = $("deletePasswordInput").value;
+            if (password !== ADMIN_PASSWORD) {
+                showToast("Mật khẩu quản trị không đúng.", true);
+                return;
+            }
+            const item = state.pendingDelete;
+            if (!item || !state.githubConfig.token) {
+                showToast("Thiếu thông tin tệp hoặc GitHub Token.", true);
+                return;
+            }
+
+            const { owner, repo, branch, token } = state.githubConfig;
+            try {
+                const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${item.path}`, {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        message: `delete ${item.name}`,
+                        sha: item.sha,
+                        branch
+                    })
+                });
+                if (!res.ok) throw new Error(`GitHub DELETE ${res.status}`);
+                $("deleteModal").classList.add("hidden");
+                state.pendingDelete = null;
+                showToast(`Đã xóa "${item.title}".`);
+                await syncMediaFromGitHub();
+            } catch (err) {
+                showToast(`Xóa thất bại: ${err.message}`, true);
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            try {
+                applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || "dark");
+            } catch (_) {
+                applyTheme("dark");
+            }
+            refreshIcons();
+
+            $("themeToggleBtn").addEventListener("click", () => {
+                const cur = document.documentElement.getAttribute("data-theme");
+                applyTheme(cur === "light" ? "dark" : "light");
+            });
+
+            $("brandHomeBtn").addEventListener("click", () => setAdminView(false));
+            $("btnToggleAdmin").addEventListener("click", () => setAdminView($("adminView").classList.contains("hidden")));
+            $("btnSync").addEventListener("click", syncMediaFromGitHub);
+            $("btnRefreshToken").addEventListener("click", refreshTokenFromFirebase);
+            $("uploadForm").addEventListener("submit", uploadFileToGitHub);
+            $("deleteConfirmForm").addEventListener("submit", deleteFileFromGitHub);
+            $("cancelDeleteBtn").addEventListener("click", () => $("deleteModal").classList.add("hidden"));
+            $("closePreviewModal").addEventListener("click", () => $("previewModal").classList.add("hidden"));
+
+            $("searchInput").addEventListener("input", (e) => {
+                state.search = e.target.value.trim();
+                renderPublicGallery();
+            });
+
+            document.querySelectorAll(".cat-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    state.category = btn.dataset.cat;
+                    document.querySelectorAll(".cat-btn").forEach((b) => {
+                        b.className = "cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold glass";
+                    });
+                    btn.className = "cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white";
+                    renderPublicGallery();
+                });
+            });
+
+            $("adminLoginForm").addEventListener("submit", (e) => {
+                e.preventDefault();
+                if ($("adminPasswordInput").value === ADMIN_PASSWORD) {
+                    try { sessionStorage.setItem(ADMIN_SESSION_KEY, "1"); } catch (_) {}
+                    $("adminPasswordInput").value = "";
+                    setAdminView(true);
+                    showToast("Đăng nhập quản trị thành công.");
+                } else {
+                    showToast("Mật khẩu quản trị không đúng.", true);
+                }
+            });
+
+            $("btnLogoutAdmin").addEventListener("click", () => {
+                try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (_) {}
+                setAdminView(false);
+                showToast("Đã đăng xuất.");
+            });
+
+            const audio = $("audioElement");
+            $("audioPlayPauseBtn").addEventListener("click", () => {
+                if (audio.paused) {
+                    audio.play().catch(() => {});
+                    $("audioPlayIcon").setAttribute("data-lucide", "pause");
+                } else {
+                    audio.pause();
+                    $("audioPlayIcon").setAttribute("data-lucide", "play");
+                }
+                refreshIcons();
+            });
+            $("audioCloseBtn").addEventListener("click", () => {
+                audio.pause();
+                $("miniAudioDock").classList.add("hidden");
+            });
+            audio.addEventListener("timeupdate", () => {
+                if (!audio.duration) return;
+                $("audioSeek").value = String((audio.currentTime / audio.duration) * 100);
+                const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+                $("audioCurrentTime").textContent = fmt(audio.currentTime);
+                $("audioDuration").textContent = fmt(audio.duration);
+            });
+            $("audioSeek").addEventListener("input", (e) => {
+                if (!audio.duration) return;
+                audio.currentTime = (Number(e.target.value) / 100) * audio.duration;
+            });
+
+            syncMediaFromGitHub();
+        });
+    </script>
+</body>
+</html>
